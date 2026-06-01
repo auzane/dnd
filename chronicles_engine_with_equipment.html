@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full bg-stone-950 text-stone-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPG Хроники: Судьба и Снаряжение</title>
+    <!-- Подключаем современные шрифты и Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at center, #110c0c 0%, #030202 100%);
+            overflow-x: hidden;
+        }
+        h1, h2, h3, h4, .rpg-font {
+            font-family: 'Cinzel', serif;
+        }
+        .glow-crimson {
+            box-shadow: 0 0 25px rgba(185, 28, 28, 0.3);
+            text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+        }
+        .glow-gold {
+            text-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0909;
+            border-left: 1px solid #1c1212;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #330e0e;
+            border-radius: 4px;
+            border: 1px solid #591010;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #591010;
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fire-flicker {
+            animation: flicker 4s infinite alternate;
+        }
+        @keyframes flicker {
+            0%, 100% { opacity: 0.95; filter: brightness(1); }
+            50% { opacity: 0.85; filter: brightness(0.92); }
+            25%, 75% { opacity: 1; filter: brightness(1.03); }
+        }
+        #sparkCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        #player-input {
+            resize: none;
+            max-height: 200px;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col selection:bg-red-950 selection:text-red-200">
+
+    <!-- Задний анимированный план с искрами костра -->
+    <canvas id="sparkCanvas"></canvas>
+
+    <!-- Скрытый инпут для резервного метода загрузки -->
+    <input type="file" id="fallback-file-input" class="hidden" accept=".json" onchange="handleFallbackFileLoad(event)">
+
+    <!-- Верхняя панель управления и настроек -->
+    <div class="fixed top-4 right-4 z-50 flex items-center gap-3">
+        <button id="youtube-sidebar-toggle" onclick="toggleAudioWidget()" class="bg-stone-900/80 border border-stone-800 hover:border-red-800 p-2.5 rounded-full transition-all duration-300 text-stone-400 hover:text-red-500 cursor-pointer" title="Погружение в звук">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+            </svg>
+        </button>
+        <button onclick="openSettings()" class="bg-stone-900/80 border border-stone-800 hover:border-amber-600 p-2.5 rounded-full transition-all duration-300 text-stone-400 hover:text-amber-500 cursor-pointer" title="Настройки API, промптов и Мастера">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Главное Меню -->
+    <div id="menu-screen" class="relative z-10 flex flex-col justify-between h-full max-w-6xl mx-auto px-6 py-12 fade-in">
+        <header class="flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 bg-red-600 rounded-full animate-ping"></span>
+                <span class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold">Chronicles Engine v5.0</span>
+            </div>
+            <div class="text-xs text-stone-500 rpg-font tracking-widest">REALISM, PROMPTS & GEAR • NO DICE</div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 my-auto items-center">
+            <!-- Описание игры -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="space-y-2 fire-flicker">
+                    <div class="text-amber-500 font-semibold uppercase tracking-[0.25em] text-sm">Твой мир. Твои статы. Кастомные промпты.</div>
+                    <h1 class="text-5xl md:text-7xl font-extrabold tracking-wide bg-gradient-to-r from-red-600 via-amber-500 to-red-500 bg-clip-text text-transparent filter drop-shadow">
+                        ИГРОВЫЕ<br><span class="text-stone-100">ХРОНИКИ</span>
+                    </h1>
+                </div>
+                <p class="text-stone-400 text-lg leading-relaxed max-w-lg font-light">
+                    Управляйте сюжетом без случайных кубиков. Успех зависит от характеристик, экипировки и ваших промптов. Полная свобода сценария, интерактивный инвентарь с ограничением веса и снаряжением.
+                </p>
+                <div class="pt-4 border-t border-stone-900/60 flex flex-wrap items-center gap-4 text-stone-500 text-xs">
+                    <span class="flex items-center gap-1.5">🎒 Ограничение инвентаря</span>
+                    <span>•</span>
+                    <span class="flex items-center gap-1.5">🛡️ Интерактивная кукла снаряжения</span>
+                    <span>•</span>
+                    <span class="flex items-center gap-1.5">⚙️ Полностью редактируемые промпты</span>
+                </div>
+            </div>
+
+            <!-- Правая колонка: Вход -->
+            <div class="lg:col-span-5 bg-stone-900/80 border border-stone-800 rounded-2xl p-8 shadow-2xl backdrop-blur-md relative overflow-hidden">
+                <div class="absolute -top-16 -right-16 w-32 h-32 bg-red-700/10 rounded-full blur-2xl"></div>
+                
+                <h3 class="text-xl font-bold mb-6 text-stone-200 rpg-font tracking-wider border-b border-stone-800 pb-3 font-semibold">Вход в Реальность</h3>
+                
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs uppercase tracking-widest text-stone-400 mb-2 font-semibold">Gemini API Ключ</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-stone-500">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m-2 4a2 2 0 012 2m-8-10h11a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"></path>
+                                </svg>
+                            </span>
+                            <input type="password" id="api-key" class="w-full bg-stone-950 border border-stone-800 focus:border-red-600 rounded-lg py-3 pl-10 pr-4 text-stone-200 text-sm focus:outline-none focus:ring-1 focus:ring-red-600 transition-all duration-300" placeholder="Вставьте ваш API-ключ...">
+                        </div>
+                        <p class="text-[10px] text-stone-500 mt-1.5 leading-relaxed">Ключ используется только для связи с ИИ и сохраняется исключительно в вашем браузере.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 pt-2">
+                        <button onclick="startNewGameWizard()" class="group relative flex items-center justify-between bg-red-800 hover:bg-red-700 text-white rounded-lg py-4 px-6 font-bold uppercase text-xs tracking-widest transition-all duration-300 transform hover:-translate-y-0.5 shadow-lg shadow-red-900/30 cursor-pointer">
+                            <span>Создать Хронику</span>
+                            <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                        <button onclick="loadGame()" class="flex items-center justify-center gap-2 bg-stone-950 hover:bg-stone-800 border border-stone-800 hover:border-stone-700 text-stone-300 rounded-lg py-3 px-6 font-bold uppercase text-xs tracking-widest transition-all duration-300 cursor-pointer">
+                            <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                            </svg>
+                            <span>Загрузить приключение</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="text-center text-[10px] text-stone-600 font-light border-t border-stone-900/40 pt-6 uppercase tracking-wider">
+            Полноценная ролевая система без рандома. Ваши решения и экипировка определяют судьбу.
+        </footer>
+    </div>
+
+    <!-- Мастер создания игры -->
+    <div id="wizard-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 hidden">
+        <div class="bg-stone-900 border border-stone-800 rounded-2xl w-full max-w-2xl p-8 relative overflow-hidden max-h-[92vh] overflow-y-auto">
+            <h2 class="text-2xl font-bold rpg-font tracking-wider text-amber-500 mb-6 border-b border-stone-800 pb-3">Рождение Героя и Сценария</h2>
+            
+            <div class="space-y-6">
+                <!-- Основное инфо о герое -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-widest text-stone-400 mb-2 font-bold">Имя Персонажа</label>
+                        <input type="text" id="char-name" class="w-full bg-stone-950 border border-stone-800 focus:border-red-600 rounded-lg py-2.5 px-4 text-stone-200 text-sm focus:outline-none" placeholder="Как вас зовут?">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-widest text-stone-400 mb-2 font-bold">Класс / Роль</label>
+                        <input type="text" id="char-class" class="w-full bg-stone-950 border border-stone-800 focus:border-red-600 rounded-lg py-2.5 px-4 text-stone-200 text-sm focus:outline-none" placeholder="Ученый, Сталкер, Выживший...">
+                    </div>
+                </div>
+
+                <!-- Настройки Поведения Мастера -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-stone-950 rounded-xl border border-stone-800/60">
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-widest text-amber-500 mb-2 font-bold">Стиль повествования DM</label>
+                        <select id="dm-length" class="w-full bg-stone-900 border border-stone-800 focus:border-red-600 rounded-lg py-2 px-3 text-stone-200 text-xs focus:outline-none cursor-pointer">
+                            <option value="short">Кратко (Быстрый темп, фокус на динамике)</option>
+                            <option value="medium" selected>Средне (Оптимальный баланс прозы и темпа)</option>
+                            <option value="detailed">Подробно (Художественно, глубокая атмосфера)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-widest text-amber-500 mb-2 font-bold">Атмосфера Мира</label>
+                        <select id="dm-tone" class="w-full bg-stone-900 border border-stone-800 focus:border-red-600 rounded-lg py-2 px-3 text-stone-200 text-xs focus:outline-none cursor-pointer">
+                            <option value="gritty" selected>Мрачный реализм (Суровость, выживание, опасные раны)</option>
+                            <option value="epic">Эпическое приключение (Магия, пафос, великие подвиги)</option>
+                            <option value="detective">Научный детектив (Логика, тайны, технологии)</option>
+                            <option value="action">Безумный экшен (Кинематографичный драйв, скорость)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Выбор сеттинга / Своего стартового сценария -->
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-stone-400 mb-2 font-bold">Выбор сеттинга и старта</label>
+                    <select id="scenario-preset" onchange="toggleScenarioTextarea()" class="w-full bg-stone-950 border border-stone-800 focus:border-red-600 rounded-lg py-2.5 px-4 text-stone-200 text-sm focus:outline-none mb-3 cursor-pointer">
+                        <option value="dark-fantasy">Темное Фэнтези: Древние, сырые глубины забытой шахты</option>
+                        <option value="sci-fi">Космос: Заброшенный дрейфующий шаттл с аварийным светом</option>
+                        <option value="cyberpunk">Киберпанк: Ночной притон наркокурьеров после перестрелки</option>
+                        <option value="survival">Постапокалипсис: Заброшенный бункер посреди мертвой пустыни</option>
+                        <option value="custom" selected>Написать СВОЙ собственный пролог и законы мира (Рекомендуется)</option>
+                    </select>
+
+                    <div id="custom-scenario-container" class="block">
+                        <label class="block text-[10px] uppercase tracking-widest text-stone-500 mb-2 font-bold">Ваш кастомный пролог, сеттинг и стартовая локация:</label>
+                        <textarea id="custom-scenario-text" rows="4" class="w-full bg-stone-950 border border-stone-800 focus:border-red-600 rounded-lg py-2.5 px-4 text-stone-200 text-xs focus:outline-none leading-relaxed" placeholder="Я очнулся на холодном полу лаборатории в 2088 году. В руках зажат металлический ключ-карта. Из разбитых труб валит пар. Магии нет вообще, только провода, искры и далекий гул сирены..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Персональный кастомный модификатор промпта -->
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest text-amber-500 mb-2 font-bold">Ваш глобальный модификатор промпта (Дополнительные правила для Мастера)</label>
+                    <textarea id="custom-rules-modifier" rows="2" class="w-full bg-stone-950 border border-stone-800 focus:border-amber-600 rounded-lg py-2 px-3 text-stone-200 text-xs focus:outline-none leading-relaxed" placeholder="Например: 'Используй манеру письма Стивена Кинга. Сделай упор на психологический страх. Не используй фэнтези термины.'"></textarea>
+                </div>
+
+                <!-- Характеристики -->
+                <div>
+                    <div class="flex justify-between items-center mb-3">
+                        <label class="block text-[10px] uppercase tracking-widest text-stone-400 font-bold">Стартовые Характеристики</label>
+                        <button onclick="rollRandomStats()" class="text-[10px] uppercase text-amber-500 hover:text-amber-400 font-bold tracking-widest cursor-pointer">Случайные</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-stone-950 p-2.5 rounded-lg border border-stone-800 text-center">
+                            <div class="text-[9px] text-stone-500 font-bold uppercase">СИЛ (STR)</div>
+                            <input type="number" id="stat-str" class="bg-transparent text-center text-base font-bold w-full focus:outline-none text-red-500" value="10" min="1" max="20">
+                        </div>
+                        <div class="bg-stone-950 p-2.5 rounded-lg border border-stone-800 text-center">
+                            <div class="text-[9px] text-stone-500 font-bold uppercase">ЛОВ (DEX)</div>
+                            <input type="number" id="stat-dex" class="bg-transparent text-center text-base font-bold w-full focus:outline-none text-amber-500" value="10" min="1" max="20">
+                        </div>
+                        <div class="bg-stone-950 p-2.5 rounded-lg border border-stone-800 text-center">
+                            <div class="text-[9px] text-stone-500 font-bold uppercase">ТЕЛ (CON)</div>
+                            <input type="number" id="stat-con" class="bg-transparent text-center text-base font-bold w-full focus:outline-none text-green-500" value="10" min="1" max="20">
+                        </div>
+                        <div class="bg-stone-950 p-2.5 rounded-lg border border-stone-800 text-center">
+                            <div class="text-[9px] text-stone-500 font-bold uppercase">ИНТ (INT)</div>
+                            <input type="number" id="stat-int" class="bg-transparent text-center text-base font-bold w-full focus:outline-none text-blue-500" value="10" min="1" max="20">
+                        </div>
+                        <div class="bg-stone-950 p-2.5 rounded-lg border border-stone-800 text-center">
+                            <div class="text-[9px] text-stone-500 font-bold uppercase">МУД (WIS)</div>
+                            <input type="number" id="stat-wis" class="bg-transparent text-center text-base font-bold w-full focus:outline-none text-purple-500" value="10" min="1" max="20">
+                        </div>
+                        <div class="bg-stone-950 p-2.5 rounded-lg border border-stone-800 text-center">
+                            <div class="text-[9px] text-stone-500 font-bold uppercase">ХАР (CHA)</div>
+                            <input type="number" id="stat-cha" class="bg-transparent text-center text-base font-bold w-full focus:outline-none text-pink-500" value="10" min="1" max="20">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 pt-4 border-t border-stone-800">
+                    <button onclick="closeWizard()" class="w-1/2 bg-stone-950 hover:bg-stone-800 border border-stone-800 text-stone-400 py-3 rounded-lg font-semibold uppercase text-xs tracking-wider cursor-pointer">Отмена</button>
+                    <button onclick="confirmNewGame()" class="w-1/2 bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-lg font-bold uppercase text-xs tracking-wider cursor-pointer shadow-md shadow-amber-900/20">Инициализировать мир</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Настройки системы -->
+    <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 hidden">
+        <div class="bg-stone-900 border border-stone-800 rounded-2xl w-full max-w-xl p-6 relative max-h-[90vh] overflow-y-auto">
+            <h2 class="text-xl font-bold rpg-font text-amber-500 mb-4 border-b border-stone-800 pb-2">Параметры Сессии и Промпты</h2>
+            
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-3 p-3 bg-stone-950 rounded-lg border border-stone-800">
+                    <div>
+                        <label class="block text-[9px] uppercase tracking-wider text-stone-400 mb-1 font-bold">Длина ответа DM</label>
+                        <select id="settings-dm-length" class="w-full bg-stone-900 border border-stone-800 text-stone-300 rounded p-1.5 text-xs focus:outline-none cursor-pointer">
+                            <option value="short">Кратко</option>
+                            <option value="medium">Средне</option>
+                            <option value="detailed">Подробно</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[9px] uppercase tracking-wider text-stone-400 mb-1 font-bold">Стиль Мастера</label>
+                        <select id="settings-dm-tone" class="w-full bg-stone-900 border border-stone-800 text-stone-300 rounded p-1.5 text-xs focus:outline-none cursor-pointer">
+                            <option value="gritty">Мрачный реализм</option>
+                            <option value="epic">Эпическое фэнтези</option>
+                            <option value="detective">Научно-детективный</option>
+                            <option value="action">Безумный экшен</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs uppercase tracking-wider text-stone-400 font-semibold">Глобальный Системный Промпт</label>
+                        <button onclick="editSystemPromptToggle()" id="prompt-edit-lock" class="text-[9px] uppercase text-amber-500 hover:underline">Разблокировать для редактирования</button>
+                    </div>
+                    <textarea id="custom-system-prompt" rows="6" readonly class="w-full bg-stone-950/80 border border-stone-800 focus:border-red-600 rounded-lg py-2 px-3 text-stone-400 text-[10px] focus:outline-none leading-relaxed transition-all duration-300" title="Нажмите 'Разблокировать', чтобы отредактировать промпт"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-stone-400 mb-1 font-semibold">Глобальный модификатор правил (Ваши кастомные правила)</label>
+                    <textarea id="settings-rules-modifier" rows="2" class="w-full bg-stone-950 border border-stone-800 focus:border-amber-600 rounded-lg py-2 px-3 text-stone-200 text-xs focus:outline-none leading-relaxed" placeholder="Стиль Кинга, жестокость и т.д..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-stone-400 mb-1 font-semibold">Пользовательский YouTube плейлист</label>
+                    <input type="text" id="youtube-url-input" class="w-full bg-stone-950 border border-stone-800 focus:border-red-600 rounded-lg py-2 px-3 text-stone-200 text-sm focus:outline-none" placeholder="Вставьте ссылку на плейлист или видео...">
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button onclick="resetSystemPrompt()" class="w-1/2 bg-stone-950 hover:bg-stone-800 border border-stone-800 text-stone-400 py-2 rounded-lg font-semibold uppercase text-[10px] tracking-wider cursor-pointer">Сбросить правила</button>
+                    <button onclick="closeSettings()" class="w-1/2 bg-amber-600 hover:bg-amber-500 text-white py-2 rounded-lg font-bold uppercase text-[10px] tracking-wider cursor-pointer">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Главный Игровой Экран -->
+    <div id="game-screen" class="hidden relative z-10 flex flex-col h-full overflow-hidden fade-in">
+        
+        <!-- Верхняя панель навигации -->
+        <header class="bg-stone-900/90 border-b border-stone-800/80 backdrop-blur px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <button onclick="returnToMenu()" class="text-stone-400 hover:text-stone-100 flex items-center gap-1 text-xs uppercase tracking-widest font-semibold bg-stone-950 hover:bg-stone-800 py-1.5 px-3 rounded border border-stone-800 cursor-pointer transition-colors duration-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    В меню
+                </button>
+                <div class="h-6 w-px bg-stone-800"></div>
+                <div class="flex items-center gap-2">
+                    <div id="header-avatar" class="w-7 h-7 bg-amber-950 border border-amber-800 rounded-full flex items-center justify-center text-xs font-bold text-amber-400">G</div>
+                    <div>
+                        <div id="header-char-info" class="text-xs font-bold text-stone-300 font-sans">Герой</div>
+                        <div id="header-campaign-info" class="text-[9px] text-stone-500 tracking-wider">Глава 1</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span id="save-status" class="text-[10px] text-stone-500 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+                    Прогресс сохранен
+                </span>
+                <button onclick="saveGame()" class="bg-amber-900/40 hover:bg-amber-900/70 border border-amber-800 text-[9px] text-amber-200 hover:text-white px-3 py-1.5 rounded uppercase tracking-wider font-bold transition-all duration-200 cursor-pointer">
+                    Сохранить Летопись
+                </button>
+            </div>
+        </header>
+
+        <!-- Основная разметка экрана -->
+        <div class="flex-grow flex overflow-hidden">
+            
+            <!-- Чат игры (Основное повествование) -->
+            <main class="flex-grow flex flex-col min-w-0 bg-stone-950/40 relative">
+                <div id="chat-box" class="flex-grow overflow-y-auto px-6 py-6 space-y-6">
+                    <!-- Сюда динамически добавляются посты Мастера и Игрока -->
+                </div>
+
+                <!-- Панель ввода действий игрока -->
+                <div class="p-4 bg-stone-900/65 border-t border-stone-800/80 backdrop-blur-md flex flex-col gap-3">
+                    
+                    <!-- Быстрые действия -->
+                    <div class="flex gap-2 flex-wrap text-[9px] tracking-wider uppercase font-semibold text-stone-400">
+                        <button onclick="insertAction('Осмотреться кругом в поисках скрытых улик и путей')" class="bg-stone-950 hover:bg-stone-800 hover:text-amber-500 border border-stone-800/80 px-2.5 py-1 rounded cursor-pointer transition-colors">Исследовать локацию 🔍</button>
+                        <button onclick="insertAction('Оценить физическую угрозу и продумать пути безопасного отступления')" class="bg-stone-950 hover:bg-stone-800 hover:text-amber-500 border border-stone-800/80 px-2.5 py-1 rounded cursor-pointer transition-colors">Анализировать угрозу 🛡️</button>
+                        <button onclick="insertAction('Тщательно обыскать все ящики, шкафы и углы помещения')" class="bg-stone-950 hover:bg-stone-800 hover:text-amber-500 border border-stone-800/80 px-2.5 py-1 rounded cursor-pointer transition-colors">Обыск тайников 🗝️</button>
+                    </div>
+
+                    <!-- Чат-поле и кнопка отправить -->
+                    <div class="flex gap-3 items-end">
+                        <div class="relative flex-grow">
+                            <textarea id="player-input" onkeydown="handleInputKeyDown(event)" oninput="autoExpandTextarea(this)" rows="1" placeholder="Запишите ваш шаг... (Enter — Отправить, Shift + Enter — Новая строка)" class="w-full bg-stone-950 border border-stone-800 focus:border-amber-600 rounded-lg py-3 px-4 text-stone-200 text-sm focus:outline-none transition-all duration-200 placeholder-stone-600 max-h-40 min-h-[44px]"></textarea>
+                        </div>
+                        <button id="send-btn" onclick="makeTurn()" class="bg-amber-700 hover:bg-amber-600 text-white font-bold uppercase text-xs tracking-widest px-6 py-3 rounded-lg h-[44px] transition-all duration-300 transform hover:-translate-y-0.5 cursor-pointer flex items-center gap-2 shadow-lg shadow-amber-950/50">
+                            <span>Ход</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Правый сайдбар -->
+            <aside id="sidebar-panel" class="w-80 bg-stone-900 border-l border-stone-800 flex flex-col justify-between hidden md:flex">
+                <div class="flex border-b border-stone-800">
+                    <button onclick="switchTab('char')" id="tab-btn-char" class="w-1/2 py-3 text-center text-xs uppercase tracking-widest font-bold border-b-2 border-amber-600 text-stone-100 cursor-pointer">Герой</button>
+                    <button onclick="switchTab('checks')" id="tab-btn-checks" class="w-1/2 py-3 text-center text-xs uppercase tracking-widest font-bold border-b-2 border-transparent text-stone-400 hover:text-stone-200 cursor-pointer">Проверки</button>
+                </div>
+
+                <!-- Вкладка 1: Герой и Экипировка -->
+                <div id="tab-content-char" class="flex-grow p-4 space-y-4 overflow-y-auto">
+                    <!-- HP -->
+                    <div class="bg-stone-950 p-3 rounded-xl border border-stone-800 space-y-2">
+                        <div class="flex justify-between text-[11px] font-bold text-stone-400">
+                            <span>ЖИЗНЕННЫЙ ТОНУС (HP)</span>
+                            <span class="text-red-500" id="hp-value">20 / 20</span>
+                        </div>
+                        <div class="w-full bg-stone-900 h-2 rounded-full overflow-hidden border border-stone-800">
+                            <div id="hp-bar" class="bg-gradient-to-r from-red-800 to-red-500 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Сетка Слотов Снаряжения (Кукла Экипировки) -->
+                    <div class="space-y-1.5 p-3 bg-stone-950 rounded-xl border border-stone-800">
+                        <h4 class="text-[10px] uppercase font-bold tracking-widest text-amber-500 mb-2">Надетое Снаряжение</h4>
+                        <div class="grid grid-cols-2 gap-2 text-[10px]">
+                            <!-- Голова -->
+                            <div class="bg-stone-900/80 border border-stone-800/80 rounded p-1.5 flex flex-col justify-between h-14">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold">🪖 Голова</span>
+                                <div id="equip-head" class="text-stone-300 truncate font-semibold">—</div>
+                                <button onclick="unequipItem('head')" id="unequip-btn-head" class="hidden text-[8px] text-red-400 hover:text-red-300 text-left mt-0.5">Снять</button>
+                            </div>
+                            <!-- Тело -->
+                            <div class="bg-stone-900/80 border border-stone-800/80 rounded p-1.5 flex flex-col justify-between h-14">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold">🛡️ Тело</span>
+                                <div id="equip-body" class="text-stone-300 truncate font-semibold">—</div>
+                                <button onclick="unequipItem('body')" id="unequip-btn-body" class="hidden text-[8px] text-red-400 hover:text-red-300 text-left mt-0.5">Снять</button>
+                            </div>
+                            <!-- Оружие/Руки -->
+                            <div class="bg-stone-900/80 border border-stone-800/80 rounded p-1.5 flex flex-col justify-between h-14">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold">⚔️ Оружие / Руки</span>
+                                <div id="equip-hands" class="text-stone-300 truncate font-semibold">—</div>
+                                <button onclick="unequipItem('hands')" id="unequip-btn-hands" class="hidden text-[8px] text-red-400 hover:text-red-300 text-left mt-0.5">Снять</button>
+                            </div>
+                            <!-- Обувь -->
+                            <div class="bg-stone-900/80 border border-stone-800/80 rounded p-1.5 flex flex-col justify-between h-14">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold">👢 Ноги</span>
+                                <div id="equip-feet" class="text-stone-300 truncate font-semibold">—</div>
+                                <button onclick="unequipItem('feet')" id="unequip-btn-feet" class="hidden text-[8px] text-red-400 hover:text-red-300 text-left mt-0.5">Снять</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Характеристики -->
+                    <div class="space-y-1.5">
+                        <h4 class="text-[10px] uppercase font-bold tracking-widest text-amber-500">Характеристики</h4>
+                        <div class="grid grid-cols-3 gap-1.5 text-center">
+                            <div class="bg-stone-950 border border-stone-800/60 p-1.5 rounded">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold block">СИЛ</span>
+                                <div class="text-xs font-bold text-red-500" id="sheet-str">10</div>
+                                <span class="text-[8px] text-stone-400 font-semibold" id="mod-str">+0</span>
+                            </div>
+                            <div class="bg-stone-950 border border-stone-800/60 p-1.5 rounded">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold block">ЛОВ</span>
+                                <div class="text-xs font-bold text-amber-500" id="sheet-dex">10</div>
+                                <span class="text-[8px] text-stone-400 font-semibold" id="mod-dex">+0</span>
+                            </div>
+                            <div class="bg-stone-950 border border-stone-800/60 p-1.5 rounded">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold block">ТЕЛ</span>
+                                <div class="text-xs font-bold text-green-500" id="sheet-con">10</div>
+                                <span class="text-[8px] text-stone-400 font-semibold" id="mod-con">+0</span>
+                            </div>
+                            <div class="bg-stone-950 border border-stone-800/60 p-1.5 rounded">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold block">ИНТ</span>
+                                <div class="text-xs font-bold text-blue-500" id="sheet-int">10</div>
+                                <span class="text-[8px] text-stone-400 font-semibold" id="mod-int">+0</span>
+                            </div>
+                            <div class="bg-stone-950 border border-stone-800/60 p-1.5 rounded">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold block">МУД</span>
+                                <div class="text-xs font-bold text-purple-500" id="sheet-wis">10</div>
+                                <span class="text-[8px] text-stone-400 font-semibold" id="mod-wis">+0</span>
+                            </div>
+                            <div class="bg-stone-950 border border-stone-800/60 p-1.5 rounded">
+                                <span class="text-[8px] text-stone-500 uppercase font-bold block">ХАР</span>
+                                <div class="text-xs font-bold text-pink-500" id="sheet-cha">10</div>
+                                <span class="text-[8px] text-stone-400 font-semibold" id="mod-cha">+0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Инвентарь -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <h4 class="text-[10px] uppercase font-bold tracking-widest text-amber-500">Инвентарь</h4>
+                            <span id="inventory-capacity" class="text-[9px] font-bold text-stone-400 uppercase bg-stone-950 px-2 py-0.5 rounded border border-stone-800">0 / 5 слотов</span>
+                        </div>
+                        <div class="bg-stone-950 border border-stone-800/60 rounded-xl p-2.5 text-xs text-stone-400 space-y-1" id="inventory-list">
+                            <!-- Заполняется динамически -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Вкладка 2: Привязка статов -->
+                <div id="tab-content-checks" class="flex-grow p-4 space-y-3 overflow-y-auto hidden">
+                    <span class="text-[9px] tracking-widest uppercase text-stone-500 font-bold block text-center mb-1">Применить к следующему шагу</span>
+                    <p class="text-[11px] text-stone-400 text-center leading-relaxed mb-2">Нажмите на параметр, чтобы Мастер рассчитал успешность действия на основе этой характеристики.</p>
+                    
+                    <div class="grid grid-cols-1 gap-2">
+                        <button onclick="injectStatToCheck('СИЛА', 'str')" class="flex justify-between items-center bg-stone-950 hover:bg-red-950/40 border border-stone-800 p-2.5 rounded-lg transition-all duration-300 cursor-pointer">
+                            <span class="text-xs text-red-400 font-bold">💪 СИЛА (STR)</span>
+                            <span class="text-xs bg-red-900/30 text-red-300 px-2 py-0.5 rounded" id="btn-val-str">10</span>
+                        </button>
+                        <button onclick="injectStatToCheck('ЛОВКОСТЬ', 'dex')" class="flex justify-between items-center bg-stone-950 hover:bg-amber-950/40 border border-stone-800 p-2.5 rounded-lg transition-all duration-300 cursor-pointer">
+                            <span class="text-xs text-amber-400 font-bold">⚡ ЛОВКОСТЬ (DEX)</span>
+                            <span class="text-xs bg-amber-900/30 text-amber-300 px-2 py-0.5 rounded" id="btn-val-dex">10</span>
+                        </button>
+                        <button onclick="injectStatToCheck('СТОЙКОСТЬ', 'con')" class="flex justify-between items-center bg-stone-950 hover:bg-green-950/40 border border-stone-800 p-2.5 rounded-lg transition-all duration-300 cursor-pointer">
+                            <span class="text-xs text-green-400 font-bold">🛡️ ТЕЛО (CON)</span>
+                            <span class="text-xs bg-green-900/30 text-green-300 px-2 py-0.5 rounded" id="btn-val-con">10</span>
+                        </button>
+                        <button onclick="injectStatToCheck('ИНТЕЛЛЕКТ', 'int')" class="flex justify-between items-center bg-stone-950 hover:bg-blue-950/40 border border-stone-800 p-2.5 rounded-lg transition-all duration-300 cursor-pointer">
+                            <span class="text-xs text-blue-400 font-bold">🧠 ИНТЕЛЛЕКТ (INT)</span>
+                            <span class="text-xs bg-blue-900/30 text-blue-300 px-2 py-0.5 rounded" id="btn-val-int">10</span>
+                        </button>
+                        <button onclick="injectStatToCheck('РАЗУМ', 'wis')" class="flex justify-between items-center bg-stone-950 hover:bg-purple-950/40 border border-stone-800 p-2.5 rounded-lg transition-all duration-300 cursor-pointer">
+                            <span class="text-xs text-purple-400 font-bold">👁️ МУДРОСТЬ (WIS)</span>
+                            <span class="text-xs bg-purple-900/30 text-purple-300 px-2 py-0.5 rounded" id="btn-val-wis">10</span>
+                        </button>
+                        <button onclick="injectStatToCheck('ХАРИЗМА', 'cha')" class="flex justify-between items-center bg-stone-950 hover:bg-pink-950/40 border border-stone-800 p-2.5 rounded-lg transition-all duration-300 cursor-pointer">
+                            <span class="text-xs text-pink-400 font-bold">🗣️ ХАРИЗМА (CHA)</span>
+                            <span class="text-xs bg-pink-900/30 text-pink-300 px-2 py-0.5 rounded" id="btn-val-cha">10</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Мощный Атмосферный Блок (Процедурный звук + Музыка во внешней вкладке) -->
+                <div id="audio-player-container" class="p-4 bg-stone-950 border-t border-stone-800 space-y-3 hidden">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] text-amber-500 font-bold uppercase tracking-wider">Звуковое Окружение</span>
+                        <button onclick="toggleAudioWidget()" class="text-stone-500 hover:text-stone-300 text-xs cursor-pointer">✕</button>
+                    </div>
+
+                    <!-- Синтезатор звука (Web Audio) -->
+                    <div class="space-y-2 p-2 bg-stone-900/50 rounded-lg border border-stone-800">
+                        <div class="text-[9px] text-stone-400 uppercase tracking-widest font-bold">Процедурный Эмбиент (100% Offline)</div>
+                        <div class="grid grid-cols-2 gap-1 text-[9px]">
+                            <button id="synth-campfire" onclick="toggleProceduralSound('campfire')" class="bg-stone-950 hover:bg-amber-950/20 border border-stone-800 py-1.5 px-2 rounded cursor-pointer transition-colors text-stone-300 flex items-center justify-center gap-1">
+                                <span>🔥 Костер</span>
+                            </button>
+                            <button id="synth-drone" onclick="toggleProceduralSound('drone')" class="bg-stone-950 hover:bg-blue-950/20 border border-stone-800 py-1.5 px-2 rounded cursor-pointer transition-colors text-stone-300 flex items-center justify-center gap-1">
+                                <span>🌌 Гудение</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <span class="text-[8px] text-stone-500 uppercase font-bold">Громкость:</span>
+                            <input id="synth-volume" type="range" min="0" max="1" step="0.05" value="0.5" oninput="changeProceduralVolume(this.value)" class="flex-grow accent-amber-600 h-1 bg-stone-800 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+
+                    <!-- Внешний запуск YouTube -->
+                    <div class="p-2 bg-stone-900/50 rounded-lg border border-stone-800 space-y-2">
+                        <div class="text-[9px] text-stone-400 uppercase tracking-widest font-bold">YouTube Атмосфера</div>
+                        <p class="text-[8px] text-stone-500 leading-relaxed">Откройте атмосферный звуковой поток в фоновой вкладке браузера:</p>
+                        <div class="grid grid-cols-2 gap-1 text-[9px] text-center font-bold">
+                            <a href="https://www.youtube.com/watch?v=PL_Xv4YhK7P_gn30lVvWpIiaS0vJzR7nZl" target="_blank" class="bg-stone-950 hover:bg-red-950/40 border border-stone-800 py-1.5 rounded text-amber-500 block">🧙‍♂️ Фэнтези</a>
+                            <a href="https://www.youtube.com/watch?v=PLtW76_yGkKdfbB_Sj9zbeV_lSntF_1Ssh" target="_blank" class="bg-stone-950 hover:bg-blue-950/40 border border-stone-800 py-1.5 rounded text-blue-400 block">🛰️ Космос</a>
+                            <a href="https://www.youtube.com/watch?v=PL_Xv4YhK7P_hz9FAt-NnB5iX1u_uTkyK1" target="_blank" class="bg-stone-950 hover:bg-yellow-950/40 border border-stone-800 py-1.5 rounded text-yellow-500 block">🌲 Костер</a>
+                            <a href="https://www.youtube.com/watch?v=PLgH83-Zf3S_7WbFwH3O-X38_XQ5-1p0jP" target="_blank" class="bg-stone-950 hover:bg-pink-950/40 border border-stone-800 py-1.5 rounded text-pink-400 block">📡 Киберпанк</a>
+                        </div>
+                        <button onclick="openCustomYoutube()" class="w-full bg-amber-900/30 hover:bg-amber-900/50 text-amber-400 text-[9px] uppercase font-bold py-1.5 border border-amber-800/60 rounded cursor-pointer transition-all">Открыть мой плейлист ↗</button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Кастомные оповещения на экране -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- Информационное модальное окно для успешных сохранений -->
+    <div id="info-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 hidden">
+        <div class="bg-stone-900 border border-stone-800 p-6 rounded-xl max-w-md w-full space-y-4">
+            <h3 class="text-base font-bold text-amber-500 uppercase tracking-wider">Файл Летописи Скачан</h3>
+            <p class="text-xs text-stone-300 leading-relaxed">Летопись успешно сохранена в файлы вашего браузера. Сохраните его на диске, чтобы использовать кнопку «Загрузить приключение» при следующем запуске.</p>
+            <button onclick="closeInfoModal()" class="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2.5 rounded text-xs uppercase cursor-pointer">Понятно</button>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = '';
+        let fileHandle = null;
+        let chatHistory = [];
+        
+        // Мастер-настройки стиля по умолчанию
+        let currentLength = "medium";
+        let currentTone = "gritty";
+        let systemPrompt = "";
+        let customRulesModifier = ""; // Наш глобальный модификатор правил
+
+        // Настройки листа героя по умолчанию с экипировкой и рюкзаком
+        let character = {
+            name: "Выживший",
+            class: "Наемник",
+            setting: "custom",
+            customScenario: "",
+            stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+            hp: 20,
+            maxHp: 20,
+            inventory: ["🔦 Универсальный фонарь", "🥫 Армейский сухпаек"],
+            equipment: {
+                head: "—",
+                body: "👖 Поношенные штаны",
+                hands: "—",
+                feet: "👢 Кожаные сапоги"
+            }
+        };
+
+        const fallbackModels = [
+            'gemini-2.5-flash',
+            'gemini-1.5-flash',
+            'gemini-pro'
+        ];
+
+        // --- ВЕБ-АУДИО СИНТЕЗАТОР ---
+        let audioCtx = null;
+        let ambientSourceNode = null;
+        let ambientGainNode = null;
+        let isCampfirePlaying = false;
+        let isDronePlaying = false;
+        let fireCrackleInterval = null;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                ambientGainNode = audioCtx.createGain();
+                ambientGainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                ambientGainNode.connect(audioCtx.destination);
+            }
+        }
+
+        function createBrownNoiseNode() {
+            const bufferSize = 4 * audioCtx.sampleRate;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            
+            let lastOut = 0.0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                output[i] = (lastOut + (0.02 * white)) / 1.02;
+                lastOut = output[i];
+                output[i] *= 3.5;
+            }
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = noiseBuffer;
+            noise.loop = true;
+            return noise;
+        }
+
+        function playProceduralCampfire() {
+            initAudioContext();
+            stopProceduralAmbient();
+
+            ambientSourceNode = createBrownNoiseNode();
+            
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(120, audioCtx.currentTime);
+
+            ambientSourceNode.connect(filter);
+            filter.connect(ambientGainNode);
+            ambientSourceNode.start(0);
+
+            fireCrackleInterval = setInterval(() => {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(200 + Math.random() * 800, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.12 * Math.random(), audioCtx.currentTime + 0.002);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05 + Math.random() * 0.1);
+                
+                osc.connect(gain);
+                gain.connect(ambientGainNode);
+                
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.2);
+            }, 180);
+
+            isCampfirePlaying = true;
+            document.getElementById('synth-campfire').classList.add('bg-amber-950/60', 'text-amber-400', 'border-amber-600');
+        }
+
+        function playProceduralDrone() {
+            initAudioContext();
+            stopProceduralAmbient();
+
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const lowpass = audioCtx.createBiquadFilter();
+
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(55, audioCtx.currentTime);
+            
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(110.5, audioCtx.currentTime);
+
+            lowpass.type = 'lowpass';
+            lowpass.frequency.setValueAtTime(90, audioCtx.currentTime);
+
+            const droneGain = audioCtx.createGain();
+            droneGain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+
+            osc1.connect(lowpass);
+            osc2.connect(lowpass);
+            lowpass.connect(droneGain);
+            droneGain.connect(ambientGainNode);
+
+            osc1.start(0);
+            osc2.start(0);
+
+            ambientSourceNode = {
+                stop: () => {
+                    osc1.stop();
+                    osc2.stop();
+                }
+            };
+
+            isDronePlaying = true;
+            document.getElementById('synth-drone').classList.add('bg-blue-950/60', 'text-blue-400', 'border-blue-600');
+        }
+
+        function stopProceduralAmbient() {
+            if (ambientSourceNode) {
+                try {
+                    ambientSourceNode.stop();
+                } catch (e) {}
+                    ambientSourceNode = null;
+            }
+            if (fireCrackleInterval) {
+                clearInterval(fireCrackleInterval);
+                fireCrackleInterval = null;
+            }
+            isCampfirePlaying = false;
+            isDronePlaying = false;
+
+            document.getElementById('synth-campfire').className = "bg-stone-950 hover:bg-amber-950/20 border border-stone-800 py-1.5 px-2 rounded cursor-pointer transition-colors text-stone-300 flex items-center justify-center gap-1";
+            document.getElementById('synth-drone').className = "bg-stone-950 hover:bg-blue-950/20 border border-stone-800 py-1.5 px-2 rounded cursor-pointer transition-colors text-stone-300 flex items-center justify-center gap-1";
+        }
+
+        function toggleProceduralSound(type) {
+            if (type === 'campfire') {
+                if (isCampfirePlaying) {
+                    stopProceduralAmbient();
+                    showToast("Эмбиент выключен", "info");
+                } else {
+                    playProceduralCampfire();
+                    showToast("Синтез пламени запущен!", "system");
+                }
+            } else if (type === 'drone') {
+                if (isDronePlaying) {
+                    stopProceduralAmbient();
+                    showToast("Эмбиент выключен", "info");
+                } else {
+                    playProceduralDrone();
+                    showToast("Космическое гунение запущено!", "system");
+                }
+            }
+        }
+
+        function changeProceduralVolume(val) {
+            if (ambientGainNode) {
+                ambientGainNode.gain.setValueAtTime(parseFloat(val), audioCtx.currentTime);
+            }
+        }
+
+        function openCustomYoutube() {
+            const url = document.getElementById('youtube-url-input').value.trim();
+            if (url) {
+                window.open(url, '_blank');
+                showToast("Плейлист открыт во внешней вкладке!", "system");
+            } else {
+                showToast("Сначала укажите ссылку в настройках!", "error");
+            }
+        }
+
+        // --- КИНЕМАТОГРАФИЧЕСКИЙ ХОЛСТ С ИСКРАМИ ---
+        const canvas = document.getElementById('sparkCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 50;
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = -Math.random() * 1.8 - 0.6;
+                this.size = Math.random() * 2 + 0.5;
+                this.color = `rgba(${195 + Math.random() * 60}, ${75 + Math.random() * 95}, 35, ${Math.random() * 0.35 + 0.05})`;
+                this.life = Math.random() * 180 + 90;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function animateSparks() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (particles.length < 50) {
+                particles.push(new Particle());
+            }
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0 || particles[i].y < 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animateSparks);
+        }
+        animateSparks();
+
+        window.onload = function() {
+            const savedKey = localStorage.getItem('dnd_gemini_api_key_v5');
+            if (savedKey) {
+                document.getElementById('api-key').value = savedKey;
+            }
+            const savedYT = localStorage.getItem('dnd_youtube_playlist_v5');
+            if (savedYT) {
+                document.getElementById('youtube-url-input').value = savedYT;
+            }
+            const savedPrompt = localStorage.getItem('dnd_system_prompt_v5');
+            if (savedPrompt) {
+                systemPrompt = savedPrompt;
+            }
+            const savedModifier = localStorage.getItem('dnd_custom_modifier_v5');
+            if (savedModifier) {
+                customRulesModifier = savedModifier;
+                document.getElementById('custom-rules-modifier').value = customRulesModifier;
+                document.getElementById('settings-rules-modifier').value = customRulesModifier;
+            }
+            
+            updateSystemPromptText();
+        };
+
+        function toggleAudioWidget() {
+            const container = document.getElementById('audio-player-container');
+            const btn = document.getElementById('youtube-sidebar-toggle');
+            if (container.classList.contains('hidden')) {
+                container.classList.remove('hidden');
+                btn.classList.add('bg-red-950/80', 'text-red-500');
+                showToast("Интерфейс аудио открыт!", "system");
+            } else {
+                container.classList.add('hidden');
+                btn.classList.remove('bg-red-950/80', 'text-red-500');
+            }
+        }
+
+        // --- УПРАВЛЕНИЕ СИСТЕМНЫМ ПРОМПТОМ ---
+        function updateSystemPromptText() {
+            // Если у пользователя уже зафиксирован кастомный промпт, мы его сохраняем, иначе генерируем
+            let storedPrompt = localStorage.getItem('dnd_system_prompt_v5');
+            if (storedPrompt) {
+                systemPrompt = storedPrompt;
+                document.getElementById('custom-system-prompt').value = systemPrompt;
+                return;
+            }
+
+            let styleInstruction = "";
+            let toneInstruction = "";
+
+            if (currentLength === "short") {
+                styleInstruction = "Пишите кратко и кинематографично (максимум 1-2 компактных абзаца). Держите фокус на действии и непосредственном окружении.";
+            } else if (currentLength === "detailed") {
+                styleInstruction = "Пишите очень детально, художественно и атмосферно (3-5 развернутых абзацев). Описывайте запахи, тени, внутренние ощущения и предысторию.";
+            } else {
+                styleInstruction = "Пишите в среднем объеме (2-3 абзаца). Поддерживайте баланс описаний и развития событий.";
+            }
+
+            if (currentTone === "gritty") {
+                toneInstruction = "Соблюдайте тон сурового, тяжелого реализма. Каждое неверное движение смертельно опасно. Магии не существует (если игрок прямо не указал иное). Ранения серьезно влияют на жизнь персонажа.";
+            } else if (currentTone === "epic") {
+                toneInstruction = "Пишите в стиле высокого эпического фэнтези. Мир полон магии, древних сил и величия. Герой силен, но сталкивается с грозными богами и монстрами.";
+            } else if (currentTone === "detective") {
+                toneInstruction = "Ведите расследование в стиле научного или техногенного детектива. Сфокусируйтесь на уликах, физических зацепках, логических загадках и технологических деталях.";
+            } else {
+                toneInstruction = "Пишите в стиле ураганного экшена. Полноценная кинематография, яркие разрушения, акцент на ловкость и силу.";
+            }
+
+            let extraModifierText = customRulesModifier ? `\nДополнительные кастомные правила игры:\n- ${customRulesModifier}\n` : "";
+
+            systemPrompt = `Ты — опытный ИИ Мастер Подземелий (DM). Наша игра полностью проходит БЕЗ бросков кубиков и рандома.\n` +
+                `Любой исход зависит ИСКЛЮЧИТЕЛЬНО от характеристик персонажа (STR, DEX, CON, INT, WIS, CHA), его текущего надетого СНАРЯЖЕНИЯ и логики действий игрока.\n` +
+                `Когда игрок заявляет действие, он может указать в начале сообщения характеристику. Логически оцени значение параметра персонажа, надетые вещи и вынеси честный вердикт об успехе.\n\n` +
+                `ПРАВИЛА ИНВЕНТАРЯ И РЮКЗАКА:\n` +
+                `- По умолчанию у игрока максимум 5 свободных слотов в рюкзаке.\n` +
+                `- Если у игрока экипирован или находится в вещах 'рюкзак' (backpack), его максимальный объем расширяется до 15 вещей.\n` +
+                `- Следи за лимитом! Если инвентарь переполнен, не добавляй новые вещи, пока игрок что-то не выбросит.\n\n` +
+                `ВАЖНОЕ ТРЕБОВАНИЕ: Твой ответ ОБЯЗАТЕЛЬНО должен быть валидным JSON-объектом. Никогда не пиши ничего вне этого JSON.\n` +
+                `Формат ответа:\n` +
+                `{\n` +
+                `  "narrative": "Художественное описание событий на русском языке.",\n` +
+                `  "hpChange": -3, // Число: урон (отрицательное), лечение (положительное) или 0\n` +
+                `  "inventoryChanges": ["Зелье лечения", "Стеклянный ключ"], // Список строк: добавленные новые вещи\n` +
+                `  "removedItems": ["Факел"], // Список строк: удаленные/потраченные вещи\n` +
+                `  "equipChanges": { "head": "Стальной шлем", "body": "Кожаный жилет" } // Слоты снаряжения, если ИИ по сюжету переодевает игрока (иначе оставь пустым или не присылай это поле)\n` +
+                `}\n\n` +
+                `Инструкция по объему "narrative": ${styleInstruction}\n` +
+                `Инструкция по атмосфере: ${toneInstruction}\n` +
+                `${extraModifierText}\n` +
+                `Не придумывай действия за игрока. Передавай ход вопросом в конце narrative. Описывай только последствия его задекларированных шагов.`;
+
+            document.getElementById('custom-system-prompt').value = systemPrompt;
+        }
+
+        function editSystemPromptToggle() {
+            const promptArea = document.getElementById('custom-system-prompt');
+            const btn = document.getElementById('prompt-edit-lock');
+            if (promptArea.readOnly) {
+                promptArea.readOnly = false;
+                promptArea.classList.remove('text-stone-400', 'bg-stone-950/80');
+                promptArea.classList.add('text-stone-100', 'bg-stone-950');
+                btn.textContent = "Зафиксировать (Lock)";
+                showToast("Промпт разблокирован для ручного редактирования!", "system");
+            } else {
+                promptArea.readOnly = true;
+                promptArea.classList.add('text-stone-400', 'bg-stone-950/80');
+                promptArea.classList.remove('text-stone-100', 'bg-stone-950');
+                btn.textContent = "Разблокировать для редактирования";
+                systemPrompt = promptArea.value;
+                localStorage.setItem('dnd_system_prompt_v5', systemPrompt);
+                showToast("Промпт успешно сохранен и заблокирован!", "info");
+            }
+        }
+
+        function autoExpandTextarea(element) {
+            element.style.height = 'auto';
+            element.style.height = (element.scrollHeight) + 'px';
+        }
+
+        function handleInputKeyDown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                makeTurn();
+            }
+        }
+
+        // --- ТОСТ-ОПОВЕЩЕНИЯ ---
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `flex items-center gap-3 bg-stone-900 border text-xs px-4 py-3 rounded-xl shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 select-none pointer-events-auto`;
+            
+            if (type === "system") {
+                toast.classList.add('border-amber-600', 'text-amber-400');
+            } else if (type === "error") {
+                toast.classList.add('border-red-700', 'text-red-400');
+            } else {
+                toast.classList.add('border-stone-800', 'text-stone-300');
+            }
+
+            toast.innerHTML = `
+                <span class="w-1.5 h-1.5 rounded-full ${type === 'error' ? 'bg-red-500' : 'bg-amber-500'}"></span>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function toggleScenarioTextarea() {
+            const preset = document.getElementById('scenario-preset').value;
+            const customContainer = document.getElementById('custom-scenario-container');
+            if (preset === 'custom') {
+                customContainer.classList.remove('hidden');
+            } else {
+                customContainer.classList.add('hidden');
+            }
+        }
+
+        function startNewGameWizard() {
+            apiKey = document.getElementById('api-key').value.trim();
+            if (!apiKey) {
+                showToast("Сначала введите ваш Gemini API Ключ!", "error");
+                return;
+            }
+            localStorage.setItem('dnd_gemini_api_key_v5', apiKey);
+            document.getElementById('wizard-modal').classList.remove('hidden');
+        }
+
+        function closeWizard() {
+            document.getElementById('wizard-modal').classList.add('hidden');
+        }
+
+        function rollRandomStats() {
+            const keys = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+            keys.forEach(key => {
+                const roll = Math.floor(Math.random() * 11) + 8;
+                document.getElementById(`stat-${key}`).value = roll;
+            });
+            showToast("Параметры сгенерированы!", "system");
+        }
+
+        async function confirmNewGame() {
+            const name = document.getElementById('char-name').value.trim();
+            if (!name) {
+                showToast("Задайте имя вашему персонажу!", "error");
+                return;
+            }
+
+            character.name = name;
+            character.class = document.getElementById('char-class').value || "Ученый";
+            character.setting = document.getElementById('scenario-preset').value;
+            character.customScenario = document.getElementById('custom-scenario-text').value.trim();
+            
+            currentLength = document.getElementById('dm-length').value;
+            currentTone = document.getElementById('dm-tone').value;
+            
+            // Запоминаем кастомный модификатор промпта
+            customRulesModifier = document.getElementById('custom-rules-modifier').value.trim();
+            localStorage.setItem('dnd_custom_modifier_v5', customRulesModifier);
+
+            character.stats.str = parseInt(document.getElementById('stat-str').value) || 10;
+            character.stats.dex = parseInt(document.getElementById('stat-dex').value) || 10;
+            character.stats.con = parseInt(document.getElementById('stat-con').value) || 10;
+            character.stats.int = parseInt(document.getElementById('stat-int').value) || 10;
+            character.stats.wis = parseInt(document.getElementById('stat-wis').value) || 10;
+            character.stats.cha = parseInt(document.getElementById('stat-cha').value) || 10;
+
+            const conMod = Math.floor((character.stats.con - 10) / 2);
+            character.maxHp = 15 + conMod;
+            character.hp = character.maxHp;
+
+            // Настройка дефолтной экипировки и стартовых вещей под сеттинг
+            character.equipment = { head: "—", body: "👖 Простая одежда", hands: "—", feet: "👢 Обувь" };
+
+            if (character.setting === 'sci-fi') {
+                character.inventory = ["🔋 Энергобатарея", "🔬 Компактный сканер", "💊 Медпакет Н-3"];
+                character.equipment.body = "👖 Скафандр пилота";
+                document.getElementById('header-campaign-info').textContent = "Космос";
+            } else if (character.setting === 'cyberpunk') {
+                character.inventory = ["📱 Взломанный чипсет", "🔫 Игольчатый пистолет", "🥫 Синтетический паек"];
+                character.equipment.body = "👖 Кожаная куртка с неоном";
+                document.getElementById('header-campaign-info').textContent = "Киберпанк";
+            } else if (character.setting === 'survival') {
+                character.inventory = ["🗡️ Острый армейский нож", "🎒 Походный рюкзак", "🧪 Очиститель воды"];
+                character.equipment.body = "👖 Изношенный плащ выжившего";
+                document.getElementById('header-campaign-info').textContent = "Постапокалипсис";
+            } else if (character.setting === 'custom') {
+                character.inventory = ["🛠️ Механический мультитул", "🎒 Универсальный рюкзак"];
+                document.getElementById('header-campaign-info').textContent = "Кастомный Сюжет";
+            } else {
+                character.inventory = ["🗡️ Короткий стальной меч", "🍞 Пшеничный хлеб", "🏺 Лечебное зелье"];
+                document.getElementById('header-campaign-info').textContent = "Темное Фэнтези";
+            }
+
+            closeWizard();
+            
+            // Сбрасываем жесткий кастомный промпт, чтобы сгенерировать новый под новые параметры
+            localStorage.removeItem('dnd_system_prompt_v5');
+            updateSystemPromptText();
+
+            // Попытка открыть современное сохранение файлов
+            try {
+                fileHandle = await window.showSaveFilePicker({
+                    suggestedName: `${character.name}_chronicles.json`,
+                    types: [{ description: 'Кампания RPG Хроники', accept: {'application/json': ['.json']} }]
+                });
+            } catch (err) {
+                console.warn("Modern file picker blocked, falling back to instant download.");
+                fileHandle = null; 
+            }
+            
+            chatHistory = [];
+            document.getElementById('chat-box').innerHTML = '';
+            
+            updateVisualCharacterSheet();
+            showGameUI();
+            
+            addMessage("Система", `Пространство формируется... Мастер выстраивает сцену под ваши вводные данные.`, "sys-msg");
+            
+            let startSituationPrompt = '';
+            if (character.setting === 'custom' && character.customScenario) {
+                startSituationPrompt = `Моя кастомная стартовая ситуация и предыстория мира: "${character.customScenario}".`;
+            } else if (character.setting === 'sci-fi') {
+                startSituationPrompt = "Я прихожу в сознание внутри разбитой научной капсулы на заброшенной космической станции. Сирена орет, давление падает.";
+            } else if (character.setting === 'cyberpunk') {
+                startSituationPrompt = "Я открываю глаза в темном, грязном дождливом переулке. Рядом испускает дым взломанный терминал, нейролинк искрит.";
+            } else if (character.setting === 'survival') {
+                startSituationPrompt = "Я просыпаюсь от дикого завывания радиоактивного ветра. Нахожусь в кирпичных руинах, счетчик Гейгера на руке тревожно попискивает.";
+            } else {
+                startSituationPrompt = "Я очнулся в глубине старой, капающей пещеры. Вход завален, единственный путь ведет в непроглядную тьму.";
+            }
+
+            const introPrompt = `Инициализируем новую игровую кампанию!\n` +
+                `Персонаж: ${character.name}, Класс/Роль: ${character.class}.\n` +
+                `Параметры: Сила ${character.stats.str}, Ловкость ${character.stats.dex}, Стойкость ${character.stats.con}, Интеллект ${character.stats.int}, Разум ${character.stats.wis}, Харизма ${character.stats.cha}.\n` +
+                `Стартовые вещи: ${character.inventory.join(', ')}.\n` +
+                `Жизни (HP): ${character.hp}/${character.maxHp}.\n\n` +
+                `Стартовое окружение: "${startSituationPrompt}"\n\n` +
+                `Пожалуйста, начни главу 1 художественным кинематографичным вступлением в соответствии с правилами нашего мира. Передай мне ход вопросом.`;
+            
+            await callGemini(introPrompt, true);
+        }
+
+        async function loadGame() {
+            apiKey = document.getElementById('api-key').value.trim();
+            if (!apiKey) {
+                showToast("Пожалуйста, введите ваш Gemini API Ключ!", "error");
+                return;
+            }
+            localStorage.setItem('dnd_gemini_api_key_v5', apiKey);
+
+            try {
+                [fileHandle] = await window.showOpenFilePicker({
+                    types: [{ description: 'Кампания RPG Хроники', accept: {'application/json': ['.json']} }]
+                });
+                
+                const file = await fileHandle.getFile();
+                const contents = await file.text();
+                const data = JSON.parse(contents);
+                loadGameData(data);
+            } catch (err) {
+                console.warn("Modern file load failed, triggering classic file input fallback.");
+                triggerFallbackLoad();
+            }
+        }
+
+        function triggerFallbackLoad() {
+            document.getElementById('fallback-file-input').click();
+        }
+
+        function handleFallbackFileLoad(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    loadGameData(data);
+                    showToast("Приключение успешно восстановлено!", "system");
+                } catch (err) {
+                    showToast("Некорректный формат файла летописи!", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function loadGameData(data) {
+            chatHistory = data.history || [];
+            if (data.character) {
+                character = data.character;
+            }
+            
+            // Восстанавливаем кастомные промпты и глобальные правила
+            if (data.systemPrompt) {
+                systemPrompt = data.systemPrompt;
+                localStorage.setItem('dnd_system_prompt_v5', systemPrompt);
+            }
+            if (data.customRulesModifier) {
+                customRulesModifier = data.customRulesModifier;
+                localStorage.setItem('dnd_custom_modifier_v5', customRulesModifier);
+                document.getElementById('custom-rules-modifier').value = customRulesModifier;
+                document.getElementById('settings-rules-modifier').value = customRulesModifier;
+            }
+            
+            document.getElementById('chat-box').innerHTML = '';
+            updateVisualCharacterSheet();
+            showGameUI();
+            
+            if (character.setting === 'sci-fi') {
+                document.getElementById('header-campaign-info').textContent = "Космос";
+            } else if (character.setting === 'cyberpunk') {
+                document.getElementById('header-campaign-info').textContent = "Киберпанк";
+            } else if (character.setting === 'survival') {
+                document.getElementById('header-campaign-info').textContent = "Постапокалипсис";
+            } else if (character.setting === 'custom') {
+                document.getElementById('header-campaign-info').textContent = "Кастомный Сюжет";
+            } else {
+                document.getElementById('header-campaign-info').textContent = "Темное Фэнтези";
+            }
+
+            chatHistory.forEach(msg => {
+                const roleName = msg.role === "user" ? "Вы" : "DM (Мастер)";
+                const msgClass = msg.role === "user" ? "user-msg" : "dm-msg";
+                
+                if (!msg.parts[0].text.includes("Инициализируем новую игровую кампанию")) {
+                    let textToShow = msg.parts[0].text;
+                    try {
+                        const parsed = JSON.parse(textToShow);
+                        textToShow = parsed.narrative || textToShow;
+                    } catch (e) {}
+                    addMessage(roleName, textToShow, msgClass);
+                }
+            });
+            
+            updateSystemPromptText();
+        }
+
+        async function saveGame() {
+            const dataToSave = {
+                character: character,
+                history: chatHistory,
+                systemPrompt: systemPrompt,
+                customRulesModifier: customRulesModifier
+            };
+            const jsonString = JSON.stringify(dataToSave, null, 2);
+            
+            localStorage.setItem('chronicles_autosave_v5', jsonString);
+            
+            if (fileHandle) {
+                try {
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(jsonString);
+                    await writable.close();
+                    showToast("Прогресс успешно сохранен на диск!", "system");
+                    updateSaveStatus(true);
+                    return;
+                } catch (e) {
+                    console.warn("Failed saving via fileHandle, falling back to instant download.");
+                }
+            }
+
+            try {
+                const blob = new Blob([jsonString], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${character.name}_chronicles.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                document.getElementById('info-modal').classList.remove('hidden');
+                updateSaveStatus(true);
+            } catch (err) {
+                showToast("Сбой при сохранении файла.", "error");
+            }
+        }
+
+        function closeInfoModal() {
+            document.getElementById('info-modal').classList.add('hidden');
+        }
+
+        function updateSaveStatus(saved) {
+            const statusSpan = document.getElementById('save-status');
+            if (saved) {
+                statusSpan.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Прогресс сохранен`;
+            } else {
+                statusSpan.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Есть несохраненные изменения`;
+            }
+        }
+
+        // --- ОБНОВЛЕНИЕ ЛИСТА ГЕРОЯ СНАРЯЖЕНИЯ И РЮКЗАКА ---
+        function updateVisualCharacterSheet() {
+            document.getElementById('header-char-info').textContent = `${character.name} (${character.class})`;
+            document.getElementById('hp-value').textContent = `${character.hp} / ${character.maxHp}`;
+            
+            const percentage = (character.hp / character.maxHp) * 100;
+            document.getElementById('hp-bar').style.width = `${percentage}%`;
+
+            const attributes = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+            attributes.forEach(attr => {
+                const val = character.stats[attr];
+                const mod = Math.floor((val - 10) / 2);
+                const displayMod = mod >= 0 ? `+${mod}` : mod;
+                
+                document.getElementById(`sheet-${attr}`).textContent = val;
+                document.getElementById(`mod-${attr}`).textContent = displayMod;
+                
+                const btnValSpan = document.getElementById(`btn-val-${attr}`);
+                if (btnValSpan) {
+                    btnValSpan.textContent = `${val} (${displayMod})`;
+                }
+            });
+
+            // Определяем лимит инвентаря: рюкзак дает 15 слотов, иначе 5 слотов
+            let hasBackpack = false;
+            
+            // Проверяем инвентарь на наличие рюкзака
+            character.inventory.forEach(item => {
+                if (item.toLowerCase().includes("рюкзак") || item.toLowerCase().includes("backpack")) {
+                    hasBackpack = true;
+                }
+            });
+            // Проверяем надетое снаряжение на наличие рюкзака
+            Object.values(character.equipment).forEach(item => {
+                if (item.toLowerCase().includes("рюкзак") || item.toLowerCase().includes("backpack")) {
+                    hasBackpack = true;
+                }
+            });
+
+            const maxSlots = hasBackpack ? 15 : 5;
+            const currentSlots = character.inventory.length;
+
+            const capacitySpan = document.getElementById('inventory-capacity');
+            capacitySpan.textContent = `${currentSlots} / ${maxSlots} слотов`;
+            
+            if (currentSlots >= maxSlots) {
+                capacitySpan.className = "text-[9px] font-bold text-red-500 bg-red-950/20 px-2 py-0.5 rounded border border-red-800 animate-pulse";
+            } else if (currentSlots >= maxSlots - 2) {
+                capacitySpan.className = "text-[9px] font-bold text-amber-500 bg-amber-950/20 px-2 py-0.5 rounded border border-amber-800";
+            } else {
+                capacitySpan.className = "text-[9px] font-bold text-stone-400 bg-stone-950 px-2 py-0.5 rounded border border-stone-800";
+            }
+
+            // Рендер надетых предметов
+            const slots = ['head', 'body', 'hands', 'feet'];
+            slots.forEach(slot => {
+                const val = character.equipment[slot] || "—";
+                document.getElementById(`equip-${slot}`).textContent = val;
+                const unequipBtn = document.getElementById(`unequip-btn-${slot}`);
+                if (val !== "—" && val !== "") {
+                    unequipBtn.classList.remove('hidden');
+                } else {
+                    document.getElementById(`equip-${slot}`).textContent = "—";
+                    unequipBtn.classList.add('hidden');
+                }
+            });
+
+            // Рендер инвентаря с кнопками действий экипировки
+            const list = document.getElementById('inventory-list');
+            list.innerHTML = '';
+            if (character.inventory.length === 0) {
+                list.innerHTML = `<span class="text-[10px] text-stone-600 block text-center py-2 font-medium">Рюкзак пуст</span>`;
+            } else {
+                character.inventory.forEach((item, idx) => {
+                    list.innerHTML += `
+                        <div class="flex items-center justify-between border-b border-stone-900/60 pb-1.5 pt-1.5 hover:bg-stone-900/30 px-1 rounded transition-colors group">
+                            <span class="truncate pr-1 select-all font-sans text-[11px] text-stone-300">${item}</span>
+                            <div class="flex gap-1">
+                                <button onclick="equipItemFromInventory(${idx})" class="text-[9px] bg-amber-950/40 hover:bg-amber-950 text-amber-500 px-1.5 py-0.5 rounded border border-amber-900/40 font-bold tracking-tight transition-all" title="Надеть снаряжение">Надеть</button>
+                                <button onclick="dropItemFromInventory(${idx})" class="text-[9px] bg-red-950/30 hover:bg-red-950 text-red-500 px-1.5 py-0.5 rounded border border-red-900/40 transition-all font-semibold" title="Выбросить">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        // Автоматически определяет слот на основе названия предмета
+        function getAppropriateSlot(itemName) {
+            const name = itemName.toLowerCase();
+            if (name.includes("шлем") || name.includes("капюшон") || name.includes("маска") || name.includes("шапка") || name.includes("корона")) {
+                return 'head';
+            }
+            if (name.includes("куртка") || name.includes("броня") || name.includes("плащ") || name.includes("жилет") || name.includes("одежда") || name.includes("скафандр") || name.includes("штаны")) {
+                return 'body';
+            }
+            if (name.includes("меч") || name.includes("нож") || name.includes("кинжал") || name.includes("пистолет") || name.includes("оружие") || name.includes("щит") || name.includes("посох") || name.includes("мультитул")) {
+                return 'hands';
+            }
+            if (name.includes("сапоги") || name.includes("ботинки") || name.includes("обувь") || name.includes("кеды") || name.includes("кроссовки")) {
+                return 'feet';
+            }
+            return 'body'; // По умолчанию во избежание сбоев
+        }
+
+        function equipItemFromInventory(idx) {
+            const item = character.inventory[idx];
+            const slot = getAppropriateSlot(item);
+            const currentEquipped = character.equipment[slot];
+
+            // Надеваем вещь
+            character.equipment[slot] = item;
+            showToast(`Надето снаряжение: ${item}!`, "system");
+
+            // Удаляем её из инвентаря
+            character.inventory.splice(idx, 1);
+
+            // Если в этом слоте уже было что-то надето, возвращаем в рюкзак
+            if (currentEquipped && currentEquipped !== "—" && currentEquipped !== "") {
+                character.inventory.push(currentEquipped);
+            }
+
+            updateVisualCharacterSheet();
+            saveGame();
+        }
+
+        function unequipItem(slot) {
+            const item = character.equipment[slot];
+            if (!item || item === "—") return;
+
+            // Проверяем, есть ли место в рюкзаке
+            let hasBackpack = false;
+            character.inventory.forEach(i => {
+                if (i.toLowerCase().includes("рюкзак") || i.toLowerCase().includes("backpack")) {
+                    hasBackpack = true;
+                }
+            });
+            const maxSlots = hasBackpack ? 15 : 5;
+
+            if (character.inventory.length >= maxSlots) {
+                showToast("Инвентарь полон! Выбросите что-нибудь, чтобы снять снаряжение.", "error");
+                return;
+            }
+
+            character.equipment[slot] = "—";
+            character.inventory.push(item);
+            showToast(`Снято в рюкзак: ${item}`, "info");
+
+            updateVisualCharacterSheet();
+            saveGame();
+        }
+
+        function dropItemFromInventory(idx) {
+            const item = character.inventory[idx];
+            character.inventory.splice(idx, 1);
+            showToast(`Выброшен предмет: ${item}`, "info");
+            updateVisualCharacterSheet();
+            saveGame();
+        }
+
+        function injectStatToCheck(statName, statCode) {
+            const val = character.stats[statCode];
+            const mod = Math.floor((val - 10) / 2);
+            const sign = mod >= 0 ? '+' : '';
+            
+            const input = document.getElementById('player-input');
+            const prefix = `[Параметр ${statName}: ${val} (${sign}${mod})] `;
+            
+            if (input.value.startsWith('[')) {
+                input.value = input.value.replace(/^\[.*?\]\s*/, prefix);
+            } else {
+                input.value = prefix + input.value;
+            }
+            input.focus();
+            autoExpandTextarea(input);
+            showToast(`К следующему шагу привязана ${statName}!`, "system");
+        }
+
+        function showGameUI() {
+            document.getElementById('menu-screen').style.display = 'none';
+            document.getElementById('game-screen').classList.remove('hidden');
+        }
+
+        function returnToMenu() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('menu-screen').style.display = 'flex';
+        }
+
+        function switchTab(tab) {
+            const charBtn = document.getElementById('tab-btn-char');
+            const checksBtn = document.getElementById('tab-btn-checks');
+            const charContent = document.getElementById('tab-content-char');
+            const checksContent = document.getElementById('tab-content-checks');
+
+            if (tab === 'char') {
+                charBtn.classList.add('border-amber-600', 'text-stone-100');
+                charBtn.classList.remove('border-transparent', 'text-stone-400');
+                checksBtn.classList.add('border-transparent', 'text-stone-400');
+                checksBtn.classList.remove('border-amber-600', 'text-stone-100');
+                
+                charContent.classList.remove('hidden');
+                checksContent.classList.add('hidden');
+            } else {
+                checksBtn.classList.add('border-amber-600', 'text-stone-100');
+                checksBtn.classList.remove('border-transparent', 'text-stone-400');
+                charBtn.classList.add('border-transparent', 'text-stone-400');
+                charBtn.classList.remove('border-amber-600', 'text-stone-100');
+                
+                checksContent.classList.remove('hidden');
+                charContent.classList.add('hidden');
+            }
+        }
+
+        function insertAction(text) {
+            const input = document.getElementById('player-input');
+            input.value = text;
+            input.focus();
+            autoExpandTextarea(input);
+        }
+
+        // --- РЕНДЕР ХУДОЖЕСТВЕННОГО ТЕКСТА ---
+        function formatMarkdown(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<b class="text-stone-100 font-bold">$1</b>')
+                .replace(/\*(.*?)\*/g, '<i class="text-amber-400 font-medium">$1</i>')
+                .replace(/- (.*?)\n/g, '<li class="ml-4 list-disc text-stone-300">$1</li>');
+        }
+
+        function addMessage(sender, text, className) {
+            const chatBox = document.getElementById('chat-box');
+            let formattedText = formatMarkdown(text);
+            
+            let avatarHtml = '';
+            if (className === "dm-msg") {
+                avatarHtml = `<div class="flex-shrink-0 w-8 h-8 rounded-full bg-amber-950/80 border border-amber-800 flex items-center justify-center text-amber-500 font-bold text-xs">DM</div>`;
+            } else if (className === "user-msg") {
+                avatarHtml = `<div class="flex-shrink-0 w-8 h-8 rounded-full bg-stone-800 border border-stone-700 flex items-center justify-center text-stone-300 font-bold text-xs">${character.name.charAt(0)}</div>`;
+            } else {
+                avatarHtml = `<div class="flex-shrink-0 w-8 h-8 rounded-full bg-stone-900 border border-stone-800 flex items-center justify-center text-stone-500 font-bold text-xs">⚙️</div>`;
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex gap-3 p-4 rounded-xl transition-all duration-300 hover:bg-stone-900/20 max-w-4xl ${className === 'user-msg' ? 'ml-auto flex-row-reverse bg-amber-950/5 border border-amber-900/10' : 'bg-stone-900/10 border border-stone-800/10'} fade-in`;
+            
+            messageDiv.innerHTML = `
+                ${avatarHtml}
+                <div class="space-y-1">
+                    <div class="text-[10px] uppercase font-bold tracking-widest text-stone-500">${sender}</div>
+                    <div class="text-sm leading-relaxed text-stone-300 whitespace-pre-wrap">${formattedText}</div>
+                </div>
+            `;
+            
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function makeTurn() {
+            const inputField = document.getElementById('player-input');
+            const text = inputField.value.trim();
+            if (!text) return;
+
+            addMessage(character.name, text, "user-msg");
+            
+            inputField.value = '';
+            inputField.style.height = '44px';
+            inputField.disabled = true;
+            
+            document.getElementById('save-status').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Мастер описывает последствия...`;
+            updateSaveStatus(false);
+
+            await callGemini(text, false);
+            
+            inputField.disabled = false;
+            inputField.focus();
+        }
+
+        async function fetchWithFallback(contents, modelIndex = 0) {
+            if (modelIndex >= fallbackModels.length) {
+                return { error: { message: "Все модели перегружены. Попробуйте обновить API-ключ в настройках." } };
+            }
+
+            const currentModel = fallbackModels[modelIndex];
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${apiKey}`;
+            
+            try {
+                const requestBody = {
+                    contents: contents,
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                };
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const data = await response.json();
+                
+                if (data.error) {
+                    console.warn(`[Сбой ${currentModel}]:`, data.error.message);
+                    if (modelIndex < fallbackModels.length - 1) {
+                        showToast(`Модель ${currentModel} недоступна. Подключение к запасной...`, "system");
+                    }
+                    return await fetchWithFallback(contents, modelIndex + 1);
+                }
+                
+                return data;
+            } catch (error) {
+                console.warn(`[Ошибка сети ${currentModel}]:`, error);
+                return await fetchWithFallback(contents, modelIndex + 1);
+            }
+        }
+
+        async function callGemini(text, isFirstMessage) {
+            chatHistory.push({ role: "user", parts: [{ text: text }] });
+
+            const data = await fetchWithFallback(chatHistory);
+            
+            if (data.error) {
+                addMessage("Система", data.error.message, "dm-msg");
+                chatHistory.pop(); 
+                document.getElementById('save-status').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Сбой подключения`;
+                return;
+            }
+
+            try {
+                const aiRawText = data.candidates[0].content.parts[0].text;
+                chatHistory.push({ role: "model", parts: [{ text: aiRawText }] });
+                
+                let narrative = aiRawText;
+                
+                // Декодируем структурированный ответ Мастера
+                try {
+                    const parsedState = JSON.parse(aiRawText);
+                    narrative = parsedState.narrative || aiRawText;
+                    
+                    // Обновляем HP персонажа
+                    if (parsedState.hpChange && parsedState.hpChange !== 0) {
+                        const change = parseInt(parsedState.hpChange);
+                        character.hp = Math.max(0, Math.min(character.maxHp, character.hp + change));
+                        
+                        if (change < 0) {
+                            showToast(`Получен физический урон: ${change} HP!`, "error");
+                        } else if (change > 0) {
+                            showToast(`Жизненный тонус восстановлен: +${change} HP!`, "system");
+                        }
+                    }
+
+                    // Проверяем наличие рюкзака для правильного лимита
+                    let hasBackpack = false;
+                    character.inventory.forEach(i => {
+                        if (i.toLowerCase().includes("рюкзак") || i.toLowerCase().includes("backpack")) {
+                            hasBackpack = true;
+                        }
+                    });
+                    const maxSlots = hasBackpack ? 15 : 5;
+
+                    // Обновляем инвентарь (Новые вещи)
+                    if (parsedState.inventoryChanges && parsedState.inventoryChanges.length > 0) {
+                        parsedState.inventoryChanges.forEach(item => {
+                            if (character.inventory.length >= maxSlots) {
+                                showToast(`Рюкзак переполнен! Не удалось подобрать: ${item}`, "error");
+                                return;
+                            }
+                            const formatted = item;
+                            if (!character.inventory.includes(formatted)) {
+                                character.inventory.push(formatted);
+                                showToast(`Найден новый предмет: ${item}!`, "system");
+                            }
+                        });
+                    }
+
+                    // Удаляем потраченные вещи
+                    if (parsedState.removedItems && parsedState.removedItems.length > 0) {
+                        parsedState.removedItems.forEach(item => {
+                            const index = character.inventory.indexOf(item);
+                            if (index > -1) {
+                                character.inventory.splice(index, 1);
+                                showToast(`Потрачен предмет: ${item}`, "info");
+                            } else {
+                                // Резервный неточный поиск
+                                const cleanInventory = character.inventory.map(i => i.toLowerCase());
+                                const cleanIndex = cleanInventory.indexOf(item.toLowerCase());
+                                if (cleanIndex > -1) {
+                                    character.inventory.splice(cleanIndex, 1);
+                                    showToast(`Потрачен предмет: ${item}`, "info");
+                                }
+                            }
+                        });
+                    }
+
+                    // Обновляем снаряжение, если ИИ принудительно переодел игрока
+                    if (parsedState.equipChanges) {
+                        const slots = ['head', 'body', 'hands', 'feet'];
+                        slots.forEach(slot => {
+                            if (parsedState.equipChanges[slot]) {
+                                character.equipment[slot] = parsedState.equipChanges[slot];
+                                showToast(`Экипировано Мастером: ${parsedState.equipChanges[slot]}`, "system");
+                            }
+                        });
+                    }
+                    
+                    updateVisualCharacterSheet();
+                } catch (jsonErr) {
+                    console.warn("Мастер вернул сырой текст вместо JSON. Выводим как есть.");
+                }
+
+                addMessage("DM (Мастер)", narrative, "dm-msg");
+                
+                // Автоматическое сохранение
+                localStorage.setItem('chronicles_autosave_v5', JSON.stringify({
+                    character: character,
+                    history: chatHistory,
+                    systemPrompt: systemPrompt,
+                    customRulesModifier: customRulesModifier
+                }));
+                updateSaveStatus(true);
+                
+            } catch (e) {
+                console.error("Критический сбой декодирования:", e);
+                showToast("Ошибка при обработке повести Мастера.", "error");
+            }
+        }
+
+        // --- НАСТРОЙКИ СЕССИИ ---
+        function openSettings() {
+            document.getElementById('settings-dm-length').value = currentLength;
+            document.getElementById('settings-dm-tone').value = currentTone;
+            document.getElementById('settings-rules-modifier').value = customRulesModifier;
+            document.getElementById('custom-system-prompt').value = systemPrompt;
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            currentLength = document.getElementById('settings-dm-length').value;
+            currentTone = document.getElementById('settings-dm-tone').value;
+            customRulesModifier = document.getElementById('settings-rules-modifier').value.trim();
+            
+            // Сохраняем кастомный модификатор
+            localStorage.setItem('dnd_custom_modifier_v5', customRulesModifier);
+            
+            // Если Системный Промпт был отредактирован вручную, сохраняем его
+            const promptArea = document.getElementById('custom-system-prompt');
+            if (!promptArea.readOnly) {
+                systemPrompt = promptArea.value;
+                localStorage.setItem('dnd_system_prompt_v5', systemPrompt);
+                // Запираем обратно
+                promptArea.readOnly = true;
+                promptArea.classList.add('text-stone-400', 'bg-stone-950/80');
+                promptArea.classList.remove('text-stone-100', 'bg-stone-950');
+                document.getElementById('prompt-edit-lock').textContent = "Разблокировать для редактирования";
+            } else {
+                // Если не разблокирован — перегенерируем его на основе новых выпадающих списков и модификатора
+                localStorage.removeItem('dnd_system_prompt_v5');
+                updateSystemPromptText();
+            }
+            
+            const ytUrl = document.getElementById('youtube-url-input').value.trim();
+            if (ytUrl) {
+                localStorage.setItem('dnd_youtube_playlist_v5', ytUrl);
+            }
+
+            document.getElementById('settings-modal').classList.add('hidden');
+            showToast("Конфигурация успешно сохранена!", "system");
+        }
+
+        function resetSystemPrompt() {
+            currentLength = "medium";
+            currentTone = "gritty";
+            customRulesModifier = "";
+            localStorage.removeItem('dnd_system_prompt_v5');
+            localStorage.removeItem('dnd_custom_modifier_v5');
+            document.getElementById('settings-rules-modifier').value = "";
+            document.getElementById('custom-rules-modifier').value = "";
+            
+            updateSystemPromptText();
+            showToast("Базовые правила и промпты восстановлены", "info");
+        }
+    </script>
+</body>
+</html>
